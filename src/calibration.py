@@ -164,13 +164,17 @@ def largest_sample(document):
     findings that also reached a published advisory, which is where a bug class
     can be read — and that subset is measurably hotter, so the buckets must never
     be quoted as if they described the whole.
+
+    Quote `clustered`, not `lo95`/`hi95`: findings arrive in batches that share a
+    discovery date, so an interval over single findings is too narrow.
     """
-    rows = []
+    rows, by_date = [], {}
     for pair in document["severity_pairs"]:
         c, m = stats.INDEX.get(pair.get("claude_sev")), stats.INDEX.get(pair.get("maintainer_sev"))
         if c is not None and m is not None:
             rows.append({"gap": c - m, "ant_id": pair.get("ant_id"),
                          "maintainer": pair.get("maintainer_sev")})
+            by_date.setdefault(pair.get("discovered_on"), []).append((c, m))
     gaps = [r["gap"] for r in rows]
     revealed = [r["gap"] for r in rows if r["ant_id"]]
     rest = [r["gap"] for r in rows if not r["ant_id"]]
@@ -179,6 +183,10 @@ def largest_sample(document):
         "n": len(gaps),
         "mean_gap": stats.mean(gaps),
         "lo95": pooled.get("lo95"), "hi95": pooled.get("hi95"),
+        "clustered": {
+            "gap": stats.cluster_bootstrap(by_date, lambda s: stats.mean([a - b for a, b in s])),
+            "kappa": stats.cluster_bootstrap(by_date, stats.kappa),
+        },
         "advisory_revealed_n": len(revealed), "advisory_revealed_gap": stats.mean(revealed),
         "rest_n": len(rest), "rest_gap": stats.mean(rest),
         "selection_gap": (stats.mean(revealed) - stats.mean(rest)) if revealed and rest else None,
