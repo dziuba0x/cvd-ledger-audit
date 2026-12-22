@@ -35,21 +35,40 @@ import concentration  # noqa: E402
 import paired  # noqa: E402
 import stats  # noqa: E402
 
-# What Anthropic states in prose at red.anthropic.com/2026/cvd/ and in the
-# launch post. Each entry is (label, published value, how to recompute it).
-# A mismatch here fails the run.
+# What Anthropic states on the page at red.anthropic.com/2026/cvd/ (prose, captions
+# and headline tiles), keyed by the ledger revision the page described. Anchors belong to a snapshot: checking r45
+# against r35's page would report a revised ledger as a failed reproduction.
+# A mismatch inside a revision fails the run; so does a revision with no anchors.
 PUBLISHED = {
-    "severity exact agreement (%)": 83.0,
-    "severity within one band (%)": 97.1,
-    "severity comparison n": 1337,
-    "true positive rate (%)": 92.7,
-    "disclosed findings": 6157,
-    "projects": 591,
-    "CVEs": 219,
-    "GHSAs": 365,
-    "acknowledged": 5103,
-    "candidates analysed": 29439,
+    35: {
+        "severity exact agreement (%)": 83.0,
+        "severity within one band (%)": 97.1,
+        "severity comparison n": 1337,
+        "true positive rate (%)": 92.7,
+        "disclosed findings": 6157,
+        "projects": 591,
+        "CVEs": 219,
+        "GHSAs": 365,
+        "acknowledged": 5103,
+        "candidates analysed": 29439,
+    },
+    45: {
+        "severity exact agreement (%)": 87.9,
+        "severity within one band (%)": 97.7,
+        "severity comparison n": 1955,
+        "true positive rate (%)": 94.1,
+        "disclosed findings": 5279,
+        "projects": 718,
+        "CVEs": 311,
+        "GHSAs": 599,
+        "acknowledged": 3352,
+        "candidates analysed": 60727,
+    },
 }
+
+# Findings reviewed, the denominator of the true positive rate. It appears only on
+# the page, so it is quoted per revision rather than recomputed.
+REVIEWED_IN_PROSE = {35: 6123, 45: 6265}
 
 # The ledger seals per-finding detail until a finding reaches the `revealed`
 # tier. Fields in this set are therefore only populated for revealed entries,
@@ -87,15 +106,14 @@ def reproduce(document):
         "acknowledged": document["total_acknowledged"],
         "candidates analysed": headline["analyzed"],
     }
-    # The denominator for the true positive rate (6,123 findings reviewed) is
-    # stated only in prose; it is not a field in the ledger. Name it here rather
-    # than pretend the ledger carries it, so a reader can see the one input to
-    # this audit that is quoted rather than recomputed.
-    REVIEWED_IN_PROSE = 6123
-    recomputed["true positive rate (%)"] = round(100 * document["total_verified"] / REVIEWED_IN_PROSE, 1)
+    revision = document.get("revision")
+    if revision not in PUBLISHED:
+        sys.exit(f"no published anchors for revision {revision}: add the figures the page states for it to PUBLISHED")
+    # The one input to this audit that is quoted rather than recomputed.
+    recomputed["true positive rate (%)"] = round(100 * document["total_verified"] / REVIEWED_IN_PROSE[revision], 1)
 
     rows, sound = [], True
-    for label, published in PUBLISHED.items():
+    for label, published in PUBLISHED[revision].items():
         got = recomputed[label]
         ok = abs(got - published) <= (0.05 if isinstance(published, float) else 0)
         rows.append((label, published, got, ok))

@@ -8,7 +8,35 @@ Not affiliated with Anthropic. Public data only. No vulnerability information is
 derived or republished here: the analysis runs entirely on severity bands, counts and
 hashes.
 
-## The result in four lines
+## Rerun on revision 45 (December 2026)
+
+The rest of this file describes revision 35, from 2 October. The ledger has since moved
+to revision 45, and both snapshots are pinned here. What changed:
+
+| | r35 | r45 |
+|---|---|---|
+| Page figures that match the ledger file | 10 of 10 | 10 of 10 |
+| Claude against triage firm, exact / kappa | 83.0% / 0.649 | 87.9% / 0.779 |
+| Findings rated by all three parties | 118 | 152 |
+| Model above maintainer, bands | +0.64 [+0.44, +0.97] | +0.61 [+0.45, +1.05] |
+| Triage firm above maintainer, bands | +0.54 [+0.38, +0.73] | +0.53 [+0.41, +0.83] |
+| Every finding with a Claude and a maintainer band | +0.52, n=163 | **+0.33** [+0.23, +0.44], n=257 |
+| Below the template's floor, maintainers / Claude | 24 / 5 of 33 | 26 / 5 of 37 |
+
+- **What held.** Both finders still sit above the maintainer by about half a band on the
+  three-way set, and there neither predicts the maintainer's band better than chance. On
+  every finding with a Claude and a maintainer band, kappa is 0.091 [+0.003, +0.181], n=257:
+  above zero, barely.
+- **What weakened.** The largest-sample gap fell from +0.52 to +0.33, so +0.33 is now the
+  figure to quote. Findings with a published advisory run +0.44 bands hotter than the rest,
+  up from +0.24. Without its two largest projects the template result is 8 of 19, or 42%.
+- **What broke.** The overflow classes were renamed to `oob-write`, which is slightly wider;
+  `template_check.py` handles both. Entries no longer carry a hash, so the verifiability
+  section below describes r35 only.
+
+The snapshots overlap, so this is a check for stability, not an independent replication.
+
+## The result in four lines (revision 35)
 
 1. **All ten published figures reproduce exactly** from the raw ledger — 83.0% severity
    agreement, 97.1% within one band, n=1337, 92.7% true positive rate, and the rest.
@@ -30,7 +58,7 @@ interval over findings would be narrower than the evidence supports. The first v
 this analysis made that mistake; see `src/stats.py:cluster_bootstrap`.
 
 On the largest available sample, every finding carrying both a Claude and a maintainer
-band, the gap is **+0.52 bands, 95% [+0.39, +0.64], n=163**. That is the figure to quote.
+band, the gap is **+0.52 bands, 95% [+0.39, +0.64], n=163**. That was the figure to quote for revision 35.
 A per-bug-class breakdown of it does not survive testing and has been withdrawn: the one
 bucket that carried a story was half two projects, and fell level with the rest once they
 were removed.

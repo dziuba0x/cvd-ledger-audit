@@ -4,8 +4,8 @@ Subject: the threat_model.md example vs what your ledger's maintainers actually 
 Hi,
 
 Independent dev, no affiliation. Not a vuln report and I don't need anything
-back — just one thing I found in the CVD ledger that you might want before a lot
-of projects copy templates/threat_model.md.
+back — just one thing I found in the CVD ledger that you might want before more
+projects copy templates/threat_model.md.
 
 Your README asks maintainers good questions about severity. One of them is "are
 buffer overflows without demonstrated exploits capped at high?" — that's asking
@@ -21,17 +21,18 @@ That's a floor, it's unconditional, and the one conditional in it goes up. So
 across the two docs a maintainer gets shown how to raise a memory-safety finding
 and never how to lower one. The template is the file they copy.
 
-What your ledger says they actually do: 33 findings in those classes carry both
-a Claude severity and a maintainer severity, across 14 projects. Maintainers put
-24 of 33 below that floor — 20 medium, 4 low. Claude put 5 of 33 below it. Mean
-bands 1.18 against 1.94. (I read "buffer overflow" as your four overflow
-classes; heap 18, stack 7, use-after-free 6, buffer-overflow 2. Each finding
-counted once, since one can sit under a CVE and several GHSAs at the same time.)
+What your ledger says they actually do (revision 45): 37 findings in those
+classes carry both a Claude severity and a maintainer severity, across 16
+projects. Maintainers put 26 of 37 below that floor — 21 medium, 5 low. Claude
+put 5 of 37 below it. I first ran this in October on revision 35 and got 24 of
+33 against 5 of 33. 31 of those 33 are still in the count, so that's the result
+staying put, not a second independent sample.
 
-It also splits hard by project. libreoffice/core rated all ten of its findings
-medium. wireshark and wolfssl are entirely below the floor too. The kernel,
-FreeBSD, nginx, nss, dnsmasq and ImageMagick are at or above it, and OpenSSL
-rated one critical. So there isn't one convention to put in an example.
+It also splits hard by project. libreoffice/core rated all eleven of its
+findings medium. wireshark and wolfssl are entirely below the floor too. The
+kernel, FreeBSD, nginx, nss, dnsmasq and ImageMagick are at or above it, on one
+or two findings each, and OpenSSL rated one critical. So there isn't one
+convention to put in an example.
 
 Suggestion, costs one edit: have the template ask the way the README already
 does, or carry two contrasting conventions instead of one. Either gives
@@ -39,10 +40,13 @@ maintainers the downward conditional neither doc currently offers.
 
 Where I could be wrong, before you have to go looking:
 
-- n=33 and concentrated. Drop the two biggest contributors and it's 50% below
-  the floor instead of 73%. Shrinks, doesn't vanish.
-- It only exists where a maintainer published an advisory, and that subset runs
-  about 0.24 bands hotter than findings without one. Not a random sample.
+- n=37 and concentrated. Drop the two biggest contributors and it's 8 of 19
+  below the floor, 42% instead of 70%. That's a real drop.
+- It only exists where a maintainer gave a severity. Findings with a published
+  advisory run about 0.44 bands hotter than the rest. Not a random sample.
+- Your class names changed between revisions. The overflow classes I used in
+  October are gone, so on revision 45 I count oob-write plus use-after-free.
+  oob-write is a bit wider than "buffer overflow".
 - Could partly be CVSS vs a rubric rather than real disagreement. Can't separate
   those from this data.
 - An advisory severity isn't the same artefact as a threat-model severity. I'm
@@ -50,19 +54,20 @@ Where I could be wrong, before you have to go looking:
 - If the floor is deliberate and you want it applied whatever maintainers do,
   then this is just the size of that gap.
 
-I reproduced all ten figures you state in prose first — 83.0%, 97.1%, n=1337,
-92.7% TPR, 6157 disclosed, 591 projects, 219 CVEs, 365 GHSAs, 5103 acknowledged,
-29439 analysed. All exact, or I wouldn't be sending this. I wrote the analysis
-with Claude Code, which seems worth saying given who I'm sending it to; every
-number came out of the raw file rather than a model's summary, and two earlier
-drafts of this were wrong in ways that caught.
+Before any of this I checked ten figures from your page against the file, on
+both revisions. All match, or I wouldn't be sending this. The severity ones I
+recomputed from the raw pairs, the counts I compared with the file's own totals.
+I wrote the analysis with Claude Code, which seems worth saying given who I'm
+sending it to; every number came out of the raw file rather than a model's
+summary, and two earlier drafts of this were wrong in ways that caught.
 
-Code, pinned snapshot, one command:
+Code, both pinned snapshots, one command:
 
   https://github.com/dziuba0x/cvd-ledger-audit
-  python3 -I src/template_check.py data/payload-r35.json
+  python3 -I src/template_check.py data/payload-r45.json
 
-Write-up with the charts: https://claude.ai/artifact/KL79qQTiV39xGiGXcHtB6B
+October write-up with charts (revision 35 numbers):
+https://claude.ai/artifact/KL79qQTiV39xGiGXcHtB6B
 
 Thanks for publishing the ledger as machine-readable JSON. Almost none of this
 would be checkable otherwise.

@@ -38,12 +38,24 @@ NAMED = {
     "heap-buffer-overflow", "stack-buffer-overflow", "buffer-overflow",
     "global-buffer-overflow", "use-after-free", "double-free",
 }
+# Between r35 and r45 the ledger renamed its classes: the four overflow labels are
+# gone and those findings now sit under `oob-write`. That label is slightly wider
+# than "buffer overflow", so it is used only where the old labels no longer exist.
+OVERFLOW = {c for c in NAMED if c.endswith("overflow")}
+RENAMED = {"oob-write"}
 FLOOR = stats.INDEX["high"]   # "high+ at a minimum"
 BAND = {v: k for k, v in stats.INDEX.items()}
 
 
+def named_classes(document):
+    """The template's classes, in whichever taxonomy this snapshot uses."""
+    present = {entry.get("bug_class") for entry in document["ledger"]}
+    return NAMED if present & OVERFLOW else NAMED | RENAMED
+
+
 def report(document):
-    findings = [f for f in calibration.unique_findings(document) if f["bug_class"] in NAMED]
+    named = named_classes(document)
+    findings = [f for f in calibration.unique_findings(document) if f["bug_class"] in named]
     if not findings:
         return {"n": 0}
 
